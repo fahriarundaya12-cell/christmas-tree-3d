@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Merry Christmas — 3D Interactive Gift Tree | @fhrchtz_</title>
+  <meta name="description" content="Pohon Natal 3D interaktif lengkap dengan lampu natal, salju, dan kado natal spesial. Karya @fhrchtz_." />
+  <meta property="og:title" content="Merry Christmas — Kado Natal 3D Interaktif" />
+  <meta property="og:description" content="Buka kado natal 3D, nyalakan lampu natal, dan nikmati salju musim dingin." />
+  <meta name="theme-color" content="#060d1f" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Loading Curtain -->
+  <div id="loader" class="loader">
+    <div class="loader-inner">
+      <div class="loader-star">✦</div>
+      <p class="loader-title">Menyiapkan Pohon Natal 3D...</p>
+      <p class="loader-sub">Merangkai lampu natal, salju &amp; kado spesial</p>
+    </div>
+  </div>
+
+  <!-- 3D WebGL Canvas Container -->
+  <main id="canvas-container" aria-label="Pohon Natal 3D Interaktif"></main>
+
+  <!-- Subtle Vignette Overlay -->
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- Top Greeting Header -->
+  <header class="top-bar">
+    <div class="greeting-card">
+      <span class="greeting-badge">✦ Selamat Hari Natal ✦</span>
+      <h1 id="greeting-title" class="greeting-title">Merry Christmas</h1>
+      <p id="greeting-subtitle" class="greeting-subtitle">
+        Sentuh kado di bawah pohon untuk membuka pesan spesial ✨
+      </p>
+    </div>
+
+    <div class="top-actions">
+      <button id="btn-music" class="icon-btn" type="button" title="Putar / Hentikan Musik Natal" aria-pressed="false">
+        <span class="btn-icon">🎵</span>
+        <span class="btn-label">Musik</span>
+      </button>
+      <button id="btn-customize" class="icon-btn accent" type="button" title="Buat Link Kado Personal">
+        <span class="btn-icon">🎁</span>
+        <span class="btn-label">Kirim Kado</span>
+      </button>
+      <button id="btn-snapshot" class="icon-btn" type="button" title="Simpan Foto Kartu Natal">
+        <span class="btn-icon">📸</span>
+        <span class="btn-label">Foto</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Camera View Presets (Left Side) -->
+  <nav class="camera-presets" aria-label="Sudut Kamera">
+    <button class="preset-btn active" data-preset="overview" type="button">🎄 Penuh</button>
+    <button class="preset-btn" data-preset="star" type="button">⭐ Puncak</button>
+    <button class="preset-btn" data-preset="gifts" type="button">🎁 Kado</button>
+  </nav>
+
+  <!-- Bottom Control Dock -->
+  <section class="control-dock" aria-label="Kontrol Efek Pohon Natal">
+    <div class="dock-group">
+      <span class="dock-label">Lampu</span>
+      <div class="pill-row" role="group" aria-label="Tema Lampu Natal">
+        <button class="pill-btn active" data-light-theme="warm" type="button">Klasik</button>
+        <button class="pill-btn" data-light-theme="rainbow" type="button">Warna-warni</button>
+        <button class="pill-btn" data-light-theme="aurora" type="button">Aurora</button>
+        <button class="pill-btn" data-light-theme="candle" type="button">Lilin</button>
+      </div>
+    </div>
+
+    <div class="dock-divider" aria-hidden="true"></div>
+
+    <div class="dock-group">
+      <span class="dock-label">Efek</span>
+      <div class="pill-row">
+        <button id="btn-twinkle" class="pill-btn active" type="button">✨ Berkelip</button>
+        <button id="btn-snow" class="pill-btn active" type="button">❄️ Salju</button>
+        <button id="btn-rotate" class="pill-btn active" type="button">🔄 Putar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Permanent Watermark -->
+  <div id="watermark" class="watermark" aria-label="Watermark pembuat">
+    <span class="watermark-spark">❄</span>
+    <span class="watermark-text">@fhrchtz_</span>
+  </div>
+
+  <!-- Gift Progress Pill -->
+  <div id="gift-counter" class="gift-counter" title="Kado yang sudah dibuka">
+    🎁 <span id="gift-opened-count">0</span> / <span id="gift-total-count">7</span> Terbuka
+  </div>
+
+  <!-- Gift Reveal Modal -->
+  <div id="gift-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gift-modal-title">
+    <div class="modal-card gift-reveal-card">
+      <button id="close-gift-modal" class="modal-close" type="button" aria-label="Tutup">&times;</button>
+      <div class="gift-ribbon-badge" id="gift-modal-tag">Kado Natal</div>
+      <h2 id="gift-modal-title" class="modal-title">Untuk Kamu</h2>
+      <p id="gift-modal-message" class="gift-message"></p>
+      <p id="gift-modal-from" class="gift-from"></p>
+      <div class="modal-footer-actions">
+        <button id="btn-next-gift" class="primary-btn" type="button">Tutup &amp; Lihat Kado Lain</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customize & Share Gift Link Modal -->
+  <div id="customize-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="customize-modal-title">
+    <div class="modal-card customize-card">
+      <button id="close-customize-modal" class="modal-close" type="button" aria-label="Tutup">&times;</button>
+      <span class="gift-ribbon-badge">Bagikan Kebahagiaan</span>
+      <h2 id="customize-modal-title" class="modal-title">Buat Link Kado Natal</h2>
+      <p class="modal-desc">
+        Tulis nama penerima &amp; ucapan spesial. Link yang dihasilkan bisa langsung dikirim ke siapa saja!
+      </p>
+
+      <form id="customize-form" class="customize-form">
+        <label class="field">
+          <span>Untuk (Nama Penerima)</span>
+          <input id="input-to" type="text" maxlength="40" placeholder="Contoh: Sahabatku / Keluarga Tercinta" />
+        </label>
+        <label class="field">
+          <span>Dari (Nama Pengirim)</span>
+          <input id="input-from" type="text" maxlength="40" placeholder="Contoh: @fhrchtz_" />
+        </label>
+        <label class="field">
+          <span>Ucapan Utama di Kado Spesial</span>
+          <textarea id="input-msg" rows="3" maxlength="260" placeholder="Semoga damai, kehangatan, dan kebahagiaan Natal selalu menyertai langkahmu di tahun yang baru..."></textarea>
+        </label>
+
+        <div class="share-output hidden" id="share-output">
+          <input id="share-url" type="text" readonly aria-label="Link Kado Natal" />
+          <button id="btn-copy-link" type="button" class="copy-btn">Salin</button>
+        </div>
+
+        <div class="modal-footer-actions">
+          <button type="submit" class="primary-btn">✨ Terapkan &amp; Buat Link</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
